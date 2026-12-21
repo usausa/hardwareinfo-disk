@@ -8,6 +8,7 @@
   </Folder>
   <Folder Name="/Solution Items/">
     <File Path=".editorconfig" />
+    <File Path=".format-xaml.json" />
     <File Path=".gitattributes" />
     <File Path=".gitignore" />
     <File Path=".globalconfig" />
@@ -17,6 +18,5 @@
     <File Path="HardwareInfo.Disk.sln.DotSettings" />
     <File Path="LICENSE" />
     <File Path="README.md" />
-    <File Path="Settings.XamlStyler" />
   </Folder>
 </Solution>

@@ -7,10 +7,9 @@
         xmlns:models="clr-namespace:ExampleDiskInfo.Models"
         mc:Ignorable="d"
         x:Class="ExampleDiskInfo.MainWindow"
-        Width="640"
-        Height="640"
-        Title="DiskInfo"
-        ResizeMode="CanMinimize">
+        Width="640" Height="640"
+        ResizeMode="CanMinimize"
+        Title="DiskInfo">
 
     <Window.Resources>
         <converters:DriveLetterConverter x:Key="DriveLetterConverter" />
@@ -91,29 +90,21 @@
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
 
-                            <Label Grid.Row="0"
-                                   Grid.Column="0"
+                            <Label Grid.Row="0" Grid.Column="0"
                                    Content="Firmware" />
-                            <Label Grid.Row="0"
-                                   Grid.Column="1"
+                            <Label Grid.Row="0" Grid.Column="1"
                                    Content="{Binding Disk.FirmwareRevision}" />
-                            <Label Grid.Row="1"
-                                   Grid.Column="0"
+                            <Label Grid.Row="1" Grid.Column="0"
                                    Content="BusType" />
-                            <Label Grid.Row="1"
-                                   Grid.Column="1"
+                            <Label Grid.Row="1" Grid.Column="1"
                                    Content="{Binding Disk.BusType}" />
-                            <Label Grid.Row="2"
-                                   Grid.Column="0"
+                            <Label Grid.Row="2" Grid.Column="0"
                                    Content="DriveLetter" />
-                            <Label Grid.Row="2"
-                                   Grid.Column="1"
+                            <Label Grid.Row="2" Grid.Column="1"
                                    Content="{Binding Disk, Converter={StaticResource DriveLetterConverter}}" />
-                            <Label Grid.Row="3"
-                                   Grid.Column="0"
+                            <Label Grid.Row="3" Grid.Column="0"
                                    Content="Size" />
-                            <Label Grid.Row="3"
-                                   Grid.Column="1"
+                            <Label Grid.Row="3" Grid.Column="1"
                                    Content="{Binding Disk.Size}" />
                         </Grid>
 
@@ -130,31 +121,23 @@
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
 
-                            <Label Grid.Row="0"
-                                   Grid.Column="0"
+                            <Label Grid.Row="0" Grid.Column="0"
                                    Content="DataRead" />
-                            <Label Grid.Row="0"
-                                   Grid.Column="1"
+                            <Label Grid.Row="0" Grid.Column="1"
                                    Content="{Binding DataReadGigaBytes, TargetNullValue='-'}"
                                    ContentStringFormat="{}{0} GB" />
-                            <Label Grid.Row="1"
-                                   Grid.Column="0"
+                            <Label Grid.Row="1" Grid.Column="0"
                                    Content="DataWrite" />
-                            <Label Grid.Row="1"
-                                   Grid.Column="1"
+                            <Label Grid.Row="1" Grid.Column="1"
                                    Content="{Binding DataWriteGigaBytes, TargetNullValue='-'}"
                                    ContentStringFormat="{}{0} GB" />
-                            <Label Grid.Row="2"
-                                   Grid.Column="0"
+                            <Label Grid.Row="2" Grid.Column="0"
                                    Content="PowerCycles" />
-                            <Label Grid.Row="2"
-                                   Grid.Column="1"
+                            <Label Grid.Row="2" Grid.Column="1"
                                    Content="{Binding PowerCycles}" />
-                            <Label Grid.Row="3"
-                                   Grid.Column="0"
+                            <Label Grid.Row="3" Grid.Column="0"
                                    Content="PowerOnHours" />
-                            <Label Grid.Row="3"
-                                   Grid.Column="1"
+                            <Label Grid.Row="3" Grid.Column="1"
                                    Content="{Binding PowerOnHours}" />
                         </Grid>
                     </Grid>
@@ -164,14 +147,14 @@
                         <ListView.View>
                             <GridView>
                                 <GridViewColumn Width="40"
-                                                DisplayMemberBinding="{Binding Id, StringFormat={}{0:X2}}"
-                                                Header="Id" />
+                                                Header="Id"
+                                                DisplayMemberBinding="{Binding Id, StringFormat={}{0:X2}}" />
                                 <GridViewColumn Width="400"
-                                                DisplayMemberBinding="{Binding Name, StringFormat={}{0:X2}}"
-                                                Header="Name" />
+                                                Header="Name"
+                                                DisplayMemberBinding="{Binding Name, StringFormat={}{0:X2}}" />
                                 <GridViewColumn Width="128"
-                                                DisplayMemberBinding="{Binding RawValue, StringFormat={}{0:X14}}"
-                                                Header="RawValue" />
+                                                Header="RawValue"
+                                                DisplayMemberBinding="{Binding RawValue, StringFormat={}{0:X14}}" />
                             </GridView>
                         </ListView.View>
                     </ListView>

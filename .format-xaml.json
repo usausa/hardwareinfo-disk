@@ -32,16 +32,6 @@
     "xmlns:d",
     "xmlns:mc",
 
-    // .NET APIs
-    "xmlns:logging",
-
-    // Behaviors
-    "xmlns:i",
-
-    // Smart
-    "xmlns:s",
-    "xmlns:navigation",
-
     // Resources
     "xmlns:fonts",
     "xmlns:strings",
@@ -57,7 +47,6 @@
     "xmlns:animations",
     "xmlns:behaviors",
     "xmlns:controls",
-    "xmlns:charts",
     "xmlns:converters",
     "xmlns:effects",
     "xmlns:markup",
@@ -67,25 +56,20 @@
     "xmlns:enums",
     "xmlns:logic",
     "xmlns:helpers",
-    "xmlns:validations",
 
     // Components and services
     "xmlns:components",
     "xmlns:services",
 
-    // State and settings
+    // State
     "xmlns:state",
-    "xmlns:settings",
 
     // Models
     "xmlns:models",
     "xmlns:entity",
-    "xmlns:sample",
 
     // Views and modules
     "xmlns:views",
-    "xmlns:dialogs",
-    "xmlns:forms",
     "xmlns:modules",
     "xmlns:module",
 
@@ -103,9 +87,6 @@
     "x:Name, Name",
     "x:Uid, Uid",
 
-    // Behavior key
-    "s:Behavior.Key",
-
     // Style target
     "TargetType, BasedOn",
 
@@ -119,7 +100,6 @@
     "DockPanel.Dock",
 
     // Data context
-    "s:DataContextResolver.*",
     "DataContext",
     "d:DataContext",
 
@@ -136,13 +116,10 @@
     // Window
     "ResizeMode",
     "WindowStartupLocation, SizeToContent, ShowInTaskbar",
-    "ShowIconOnTitleBar, WindowTransitionsEnabled",
 
     // Attached properties
     "controls:*",
     "behaviors:*",
-    "s:*",
-    "navigation:*",
     "effects:*",
 
     // Layout
@@ -189,8 +166,6 @@
     "Icon",
     "Text",
     "Content",
-    "Glyph",
-    "PlaceholderText",
     "ImageSource",
 
     // Appearance
@@ -215,41 +190,6 @@
     // Input
     "InputScope",
 
-    // Gauge
-    "Speed",
-    "GaugeWidth",
-
-    // Toggle switch
-    "OnContent, OffContent",
-
-    // Settings card
-    "Description",
-    "HeaderIcon",
-    "Keywords",
-    "ContentAlignment",
-
-    // Info bar
-    "Message",
-    "Severity",
-
-    // Profile tile
-    "DisplayName",
-    "Role",
-
-    // Tab view
-    "TabWidthMode",
-    "CloseButtonOverlayMode",
-    "AddTabButtonCommand",
-    "CloseTabCommand",
-    "AvailableWidth",
-    "ReservedWidth",
-    "MoveCommand",
-
-    // Auto suggest box
-    "QueryIcon",
-    "NoResultsText",
-    "QuerySubmittedCommand",
-
     // Slider
     "IsSnapToTickEnabled, TickFrequency",
 
@@ -264,15 +204,7 @@
     "*:*",
 
     // Events
-    "Click",
-
-    // Converter properties
-    "TrueValue, FalseValue",
-    "HandleEmptyString",
-    "NullValue",
-    "NonNullValue",
-    "DefaultValue",
-    "Plural, Singular"
+    "Click"
   ],
   "separateAttributeGroups": true,
   "separateCatchAllAttributes": true,

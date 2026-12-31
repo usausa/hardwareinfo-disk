@@ -8,7 +8,7 @@ public sealed class DriveInfo
 
     public string Name { get; internal set; } = default!;
 
-    public string FileSystem { get; internal set; } = default!;
+    public string? FileSystem { get; internal set; }
 
     public ulong Size { get; internal set; }
 

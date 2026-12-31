@@ -14,7 +14,7 @@
 
 ## Example
 
-![example](https://github.com/usausa/hardwareinfo-disk/blob/main/Document/example.png)
+![example](https://raw.githubusercontent.com/usausa/hardwareinfo-disk/main/Document/example.png)
 
 ## Usage
 
@@ -46,7 +46,7 @@ foreach (var disk in DiskInfo.GetInformation())
         Console.WriteLine($"  CriticalWarning: {smart.CriticalWarning:X2}");
         Console.WriteLine($"  Temperature: {smart.Temperature}");
         Console.WriteLine($"  AvailableSpare: {smart.AvailableSpare}");
-        Console.WriteLine($"  AvailableSpareThreshold: {smart.AvailableSpare}");
+        Console.WriteLine($"  AvailableSpareThreshold: {smart.AvailableSpareThreshold}");
         Console.WriteLine($"  PercentageUsed: {smart.PercentageUsed}");
         Console.WriteLine($"  DataRead(GB): {smart.DataUnitRead * 512 * 1000 / 1024 / 1024 / 1024}");
         Console.WriteLine($"  DataWrite(GB): {smart.DataUnitWritten * 512 * 1000 / 1024 / 1024 / 1024}");
@@ -77,9 +77,9 @@ foreach (var disk in DiskInfo.GetInformation())
 Disk-0 CT1000MX500SSD1
 BusType : Sata
 SmartType : Generic
-Size : 1,000,202,273,280
+Size : 1,000,204,886,016
 Partitions : 1
-  Partition-0 : ディスク #0, パーティション #0
+  Partition-0 : Disk #0, Partition #0
     Drive[D:] : 482,642,022,400 / 1,000,186,310,656 (48.26%)
 Smart:
   01 RawReadErrorRate: 0
@@ -112,13 +112,13 @@ Smart:
 Disk-1 CT1000P1SSD8
 BusType : Nvme
 SmartType : Nvme
-Size : 1,000,202,273,280
+Size : 1,000,204,886,016
 Partitions : 4
-  Partition-0 : ディスク #1, パーティション #0
-  Partition-1 : ディスク #1, パーティション #1
-  Partition-2 : ディスク #1, パーティション #2
+  Partition-0 : Disk #1, Partition #0
+  Partition-1 : Disk #1, Partition #1
+  Partition-2 : Disk #1, Partition #2
     Drive[C:] : 79,132,274,688 / 998,838,890,496 (7.92%)
-  Partition-3 : ディスク #1, パーティション #3
+  Partition-3 : Disk #1, Partition #3
 Smart:
   CriticalWarning: 00
   Temperature: 35
@@ -132,9 +132,9 @@ Smart:
 Disk-2 WDC WD80 EFPX-68C4ZN0 USB Device
 BusType : Usb
 SmartType : Generic
-Size : 8,001,560,609,280
+Size : 8,001,563,222,016
 Partitions : 1
-  Partition-0 : ディスク #2, パーティション #0
+  Partition-0 : Disk #2, Partition #0
     Drive[E:] : 5,804,234,248,192 / 8,001,545,039,872 (72.54%)
 Smart:
   01 RawReadErrorRate: 0
@@ -157,9 +157,9 @@ Smart:
 Disk-3 WDC WD60 EFRX-68L0BN1 USB Device
 BusType : Usb
 SmartType : Generic
-Size : 6,001,172,513,280
+Size : 6,001,175,126,016
 Partitions : 1
-  Partition-0 : ディスク #3, パーティション #0
+  Partition-0 : Disk #3, Partition #0
     Drive[F:] : 5,962,624,000,000 / 6,001,143,054,336 (99.36%)
 Smart:
   01 RawReadErrorRate: 0

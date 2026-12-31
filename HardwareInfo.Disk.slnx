@@ -6,6 +6,9 @@
     <Project Path="HardwareInfo.Disk.Tool/HardwareInfo.Disk.Tool.csproj" />
     <Project Path="HardwareInfo.Disk/HardwareInfo.Disk.csproj" />
   </Folder>
+  <Folder Name="/Test/">
+    <Project Path="HardwareInfo.Disk.Tests/HardwareInfo.Disk.Tests.csproj" />
+  </Folder>
   <Folder Name="/Solution Items/">
     <File Path=".editorconfig" />
     <File Path=".format-xaml.json" />

@@ -77,7 +77,7 @@ internal sealed class SmartNvme : ISmartNvme, IDisposable
 
     public SmartNvme(string devicePath)
     {
-        handle = OpenDevice(devicePath, FileAccess.ReadWrite);
+        handle = OpenDevice(devicePath, 0);
         openError = handle.IsInvalid ? Marshal.GetLastPInvokeError() : 0;
         try
         {

@@ -13,7 +13,6 @@ internal sealed class SmartGeneric : ISmartGeneric, IDisposable
     private const int MaxAttributeCount = 30;
 
     private static readonly int SendCommandInParamsSize = Marshal.SizeOf<SENDCMDINPARAMS>();
-    private static readonly int SendCommandOutParamsSize = Marshal.SizeOf<SENDCMDOUTPARAMS>();
     private static readonly int StatusCommandOutParamsSize = Marshal.SizeOf<STATUSCMDOUTPARAMS>();
 
     private static readonly int BufferLength = Marshal.SizeOf<ATTRIBUTECMDOUTPARAMS>();
@@ -67,31 +66,6 @@ internal sealed class SmartGeneric : ISmartGeneric, IDisposable
         this.deviceNumber = deviceNumber;
         try
         {
-            if (!handle.IsInvalid)
-            {
-                var parameter = new SENDCMDINPARAMS
-                {
-                    DriveNumber = this.deviceNumber,
-                    DriveRegs =
-                    {
-                        FeaturesReg = SMART_FEATURES.ENABLE_SMART,
-                        CylLowReg = SMART_LBA_MID,
-                        CylHighReg = SMART_LBA_HI,
-                        CommandReg = ATA_COMMAND.ATA_SMART
-                    }
-                };
-                var output = default(SENDCMDOUTPARAMS);
-                _ = DeviceIoControl(
-                    handle,
-                    DFP_SEND_DRIVE_COMMAND,
-                    ref parameter,
-                    SendCommandInParamsSize,
-                    ref output,
-                    SendCommandOutParamsSize,
-                    out _,
-                    IntPtr.Zero);
-            }
-
             buffer = new SafeNativeMemoryHandle((nuint)BufferLength);
             thresholds = new SafeNativeMemoryHandle((nuint)ThresholdsLength);
         }

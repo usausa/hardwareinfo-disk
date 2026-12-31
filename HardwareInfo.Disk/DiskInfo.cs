@@ -1,8 +1,5 @@
 namespace HardwareInfo.Disk;
 
-using System.Diagnostics.CodeAnalysis;
-using System.Globalization;
-using System.Management;
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 
@@ -14,49 +11,14 @@ using static HardwareInfo.Disk.NativeMethods;
 [SupportedOSPlatform("windows")]
 public static class DiskInfo
 {
-    [RequiresUnreferencedCode("Uses System.Management (WMI) which is not AOT-compatible")]
-    [RequiresDynamicCode("Uses System.Management (WMI) which requires dynamic code generation")]
     public static IReadOnlyList<IDiskInfo> GetInformation()
     {
         var list = new List<IDiskInfo>();
         try
         {
-            using var searcher = new ManagementObjectSearcher("SELECT * FROM Win32_DiskDrive");
-            foreach (var disk in searcher.Get())
+            foreach (var info in DiskDevice.GetInterfacePaths().Select(ReadInformation).OfType<DiskInfoGeneric>())
             {
-                var info = new DiskInfoGeneric
-                {
-                    Index = Convert.ToUInt32(disk.Properties["Index"].Value, CultureInfo.InvariantCulture),
-                    DeviceId = disk.Properties["DeviceID"].Value as string ?? string.Empty,
-                    PnpDeviceId = disk.Properties["PNPDeviceID"].Value as string ?? string.Empty,
-                    Status = disk.Properties["Status"].Value as string ?? string.Empty,
-                    Model = disk.Properties["Model"].Value as string ?? string.Empty,
-                    SerialNumber = disk.Properties["SerialNumber"].Value as string ?? string.Empty,
-                    FirmwareRevision = disk.Properties["FirmwareRevision"].Value as string ?? string.Empty,
-                    Size = Convert.ToUInt64(disk.Properties["Size"].Value, CultureInfo.InvariantCulture),
-                    BytesPerSector = Convert.ToUInt32(disk.Properties["BytesPerSector"].Value, CultureInfo.InvariantCulture),
-                    SectorsPerTrack = Convert.ToUInt32(disk.Properties["SectorsPerTrack"].Value, CultureInfo.InvariantCulture),
-                    TracksPerCylinder = Convert.ToUInt32(disk.Properties["TracksPerCylinder"].Value, CultureInfo.InvariantCulture),
-                    TotalHeads = Convert.ToUInt32(disk.Properties["TotalHeads"].Value, CultureInfo.InvariantCulture),
-                    TotalCylinders = Convert.ToUInt64(disk.Properties["TotalCylinders"].Value, CultureInfo.InvariantCulture),
-                    TotalTracks = Convert.ToUInt64(disk.Properties["TotalTracks"].Value, CultureInfo.InvariantCulture),
-                    TotalSectors = Convert.ToUInt64(disk.Properties["TotalSectors"].Value, CultureInfo.InvariantCulture),
-                    Partitions = Convert.ToUInt32(disk.Properties["Partitions"].Value, CultureInfo.InvariantCulture)
-                };
                 list.Add(info);
-
-                // Get descriptor
-                var descriptor = GetStorageDescriptor(info.DeviceId);
-                if (descriptor is null)
-                {
-                    info.SmartType = SmartType.Unsupported;
-                    info.Smart = SmartUnsupported.Default;
-                    continue;
-                }
-
-                info.BusType = (BusType)descriptor.BusType;
-                info.Removable = descriptor.Removable;
-                info.PhysicalBlockSize = descriptor.PhysicalBlockSize;
 
                 // Virtual
                 if (IsVirtualDisk(info.Model))
@@ -67,7 +29,7 @@ public static class DiskInfo
                 }
 
                 // NVMe
-                if (descriptor.BusType is STORAGE_BUS_TYPE.BusTypeNvme)
+                if (info.BusType is BusType.Nvme)
                 {
                     var smart = new SmartNvme(info.DeviceId);
                     if (smart.Update() || (smart.LastError == ERROR_ACCESS_DENIED))
@@ -81,7 +43,7 @@ public static class DiskInfo
                 }
 
                 // ATA
-                else if (descriptor.BusType is STORAGE_BUS_TYPE.BusTypeAta or STORAGE_BUS_TYPE.BusTypeSata)
+                else if (info.BusType is BusType.Ata or BusType.Sata)
                 {
                     var smart = new SmartGeneric(info.DeviceId, (byte)info.Index);
                     if (smart.Update() || (smart.LastError == ERROR_ACCESS_DENIED))
@@ -95,7 +57,7 @@ public static class DiskInfo
                 }
 
                 // USB
-                else if (descriptor.BusType is STORAGE_BUS_TYPE.BusTypeUsb)
+                else if (info.BusType is BusType.Usb)
                 {
                     var smart = new SmartUsb(info.DeviceId);
                     if (smart.Update() || (smart.LastError == ERROR_ACCESS_DENIED))
@@ -140,43 +102,63 @@ public static class DiskInfo
     // Helper
     //------------------------------------------------------------------------
 
-    private sealed record StorageDescriptor(STORAGE_BUS_TYPE BusType, bool Removable, uint PhysicalBlockSize);
-
-    private static unsafe StorageDescriptor? GetStorageDescriptor(string devicePath)
+    private static DiskInfoGeneric? ReadInformation(string interfacePath)
     {
         // Query only access (no administrator privilege required)
-        using var handle = OpenDevice(devicePath, 0);
+        using var handle = OpenDevice(interfacePath, 0);
         if (handle.IsInvalid)
         {
             return null;
         }
 
-        var query = new STORAGE_PROPERTY_QUERY
-        {
-            PropertyId = STORAGE_PROPERTY_ID.StorageDeviceProperty,
-            QueryType = STORAGE_QUERY_TYPE.PropertyStandardQuery
-        };
-        var header = default(STORAGE_DEVICE_DESCRIPTOR_HEADER);
-        if (!DeviceIoControl(handle, IOCTL_STORAGE_QUERY_PROPERTY, ref query, Marshal.SizeOf<STORAGE_PROPERTY_QUERY>(), ref header, Marshal.SizeOf<STORAGE_DEVICE_DESCRIPTOR_HEADER>(), out _, IntPtr.Zero))
+        var number = default(STORAGE_DEVICE_NUMBER);
+        if (!DeviceIoControl(handle, IOCTL_STORAGE_GET_DEVICE_NUMBER, IntPtr.Zero, 0, (nint)(&number), sizeof(STORAGE_DEVICE_NUMBER), out _, IntPtr.Zero))
         {
             return null;
         }
 
-        var ptr = (nint)NativeMemory.Alloc((nuint)(int)header.Size);
-        try
-        {
-            if (!DeviceIoControl(handle, IOCTL_STORAGE_QUERY_PROPERTY, ref query, Marshal.SizeOf<STORAGE_PROPERTY_QUERY>(), ptr, header.Size, out _, IntPtr.Zero))
-            {
-                return null;
-            }
+        var instanceId = DiskDevice.GetInstanceId(interfacePath);
+        _ = CM_Locate_DevNode(out var devInst, instanceId, 0);
+        var descriptor = DiskDevice.GetDescriptor(handle);
 
-            var descriptor = (STORAGE_DEVICE_DESCRIPTOR*)ptr;
-            return new StorageDescriptor(descriptor->BusType, descriptor->RemovableMedia, GetPhysicalBlockSize(handle));
-        }
-        finally
+        var geometry = default(DISK_GEOMETRY_EX);
+        _ = DeviceIoControl(handle, IOCTL_DISK_GET_DRIVE_GEOMETRY_EX, IntPtr.Zero, 0, (nint)(&geometry), sizeof(DISK_GEOMETRY_EX), out _, IntPtr.Zero);
+
+        return new DiskInfoGeneric
         {
-            NativeMemory.Free(ptr.ToPointer());
+            Index = number.DeviceNumber,
+            DeviceId = $@"\\.\PHYSICALDRIVE{number.DeviceNumber}",
+            PnpDeviceId = instanceId.ToUpperInvariant(),
+            Status = GetStatus(handle, devInst),
+            Model = DiskDevice.GetFriendlyName(devInst),
+            SerialNumber = descriptor?.SerialNumber ?? string.Empty,
+            FirmwareRevision = descriptor?.FirmwareRevision ?? string.Empty,
+            Size = (ulong)geometry.DiskSize,
+            PhysicalBlockSize = GetPhysicalBlockSize(handle),
+            BytesPerSector = geometry.BytesPerSector,
+            SectorsPerTrack = geometry.SectorsPerTrack,
+            TracksPerCylinder = geometry.TracksPerCylinder,
+            TotalHeads = geometry.TracksPerCylinder,
+            TotalCylinders = (ulong)geometry.Cylinders,
+            TotalTracks = (ulong)geometry.Cylinders * geometry.TracksPerCylinder,
+            TotalSectors = geometry.BytesPerSector > 0 ? (ulong)geometry.DiskSize / geometry.BytesPerSector : 0,
+            Partitions = (uint)DiskDevice.GetPartitions(handle).Count,
+            Removable = descriptor?.Removable ?? false,
+            BusType = descriptor?.BusType ?? BusType.Unknown
+        };
+    }
+
+    private static string GetStatus(SafeFileHandle handle, uint devInst)
+    {
+        if ((CM_Get_DevNode_Status(out var status, out _, devInst, 0) == CR_SUCCESS) && ((status & DN_HAS_PROBLEM) != 0))
+        {
+            return "Error";
         }
+
+        var failure = default(STORAGE_PREDICT_FAILURE);
+        return DeviceIoControl(handle, IOCTL_STORAGE_PREDICT_FAILURE, IntPtr.Zero, 0, (nint)(&failure), sizeof(STORAGE_PREDICT_FAILURE), out _, IntPtr.Zero) && (failure.PredictFailure != 0)
+            ? "Pred Fail"
+            : "OK";
     }
 
     private static uint GetPhysicalBlockSize(SafeFileHandle handle)

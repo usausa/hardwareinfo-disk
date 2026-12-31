@@ -1,52 +1,61 @@
 namespace HardwareInfo.Disk;
 
-using System.Diagnostics.CodeAnalysis;
-using System.Globalization;
-using System.Management;
 using System.Runtime.Versioning;
+
+using static HardwareInfo.Disk.NativeMethods;
 
 [SupportedOSPlatform("windows")]
 public static class DiskInfoExtensions
 {
-    [RequiresUnreferencedCode("Uses System.Management (WMI) which is not AOT-compatible")]
-    [RequiresDynamicCode("Uses System.Management (WMI) which requires dynamic code generation")]
     public static IEnumerable<PartitionInfo> GetPartitions(this IDiskInfo disk)
     {
-        using var partitions = new ManagementObjectSearcher(
-            $"ASSOCIATORS OF {{Win32_DiskDrive.DeviceID='{disk.DeviceId}'}} WHERE AssocClass = Win32_DiskDriveToDiskPartition");
-        foreach (var partition in partitions.Get())
+        var volumes = GetVolumes();
+        var index = 0u;
+        foreach (var entry in DiskDevice.GetPartitions(disk.DeviceId))
         {
+            var deviceId = $"Disk #{disk.Index}, Partition #{index}";
             var partitionInfo = new PartitionInfo
             {
-                Index = Convert.ToUInt32(partition.Properties["Index"].Value, CultureInfo.InvariantCulture),
-                DeviceId = (string)partition.Properties["DeviceID"].Value,
-                Name = (string)partition.Properties["Name"].Value,
-                Size = Convert.ToUInt64(partition.Properties["Size"].Value, CultureInfo.InvariantCulture)
+                Index = index,
+                DeviceId = deviceId,
+                Name = deviceId,
+                Size = (ulong)entry.PartitionLength
             };
 
-            using var drives = new ManagementObjectSearcher(
-                $"ASSOCIATORS OF {{Win32_DiskPartition.DeviceID='{partition["DeviceID"]}'}} WHERE AssocClass = Win32_LogicalDiskToPartition");
-            foreach (var drive in drives.Get())
+            foreach (var (drive, extents) in volumes)
             {
-                var driveInfo = new DriveInfo
+                if (extents.Exists(x => DiskDevice.Contains(disk.Index, entry, x)))
                 {
-                    Partition = partitionInfo,
-                    DeviceId = (string)drive.Properties["DeviceID"].Value,
-                    Name = (string)drive.Properties["Name"].Value,
-                    FileSystem = (string)drive.Properties["FileSystem"].Value,
-                    Size = Convert.ToUInt64(drive.Properties["Size"].Value, CultureInfo.InvariantCulture),
-                    FreeSpace = Convert.ToUInt64(drive.Properties["FreeSpace"].Value, CultureInfo.InvariantCulture)
-                };
-
-                partitionInfo.AddDrive(driveInfo);
+                    partitionInfo.AddDrive(CreateDrive(partitionInfo, drive));
+                }
             }
 
             yield return partitionInfo;
+            index++;
         }
     }
 
-    [RequiresUnreferencedCode("Uses System.Management (WMI) which is not AOT-compatible")]
-    [RequiresDynamicCode("Uses System.Management (WMI) which requires dynamic code generation")]
+    private static List<(System.IO.DriveInfo Drive, List<DISK_EXTENT> Extents)> GetVolumes() =>
+        System.IO.DriveInfo.GetDrives()
+            .Where(static x => x.DriveType is DriveType.Fixed or DriveType.Removable)
+            .Select(static x => (x, DiskDevice.GetExtents($@"\\.\{x.Name.TrimEnd('\\')}")))
+            .ToList();
+
+    private static DriveInfo CreateDrive(PartitionInfo partition, System.IO.DriveInfo drive)
+    {
+        var name = drive.Name.TrimEnd('\\');
+        var ready = drive.IsReady;
+        return new DriveInfo
+        {
+            Partition = partition,
+            DeviceId = name,
+            Name = name,
+            FileSystem = ready ? drive.DriveFormat : null,
+            Size = ready ? (ulong)drive.TotalSize : 0,
+            FreeSpace = ready ? (ulong)drive.TotalFreeSpace : 0
+        };
+    }
+
     public static IEnumerable<DriveInfo> GetDrives(this IDiskInfo disk) =>
         disk.GetPartitions().SelectMany(static x => x.Drives);
 }

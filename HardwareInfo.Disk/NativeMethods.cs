@@ -17,10 +17,22 @@ internal static partial class NativeMethods
     public const int READ_THRESHOLD_BUFFER_SIZE = 512;
 
     public const int ERROR_ACCESS_DENIED = 5;
+    public const int ERROR_INSUFFICIENT_BUFFER = 122;
+    public const int ERROR_MORE_DATA = 234;
     public const int ERROR_IO_DEVICE = 1117;
 
+    public const uint CR_SUCCESS = 0x00;
+    public const uint CR_BUFFER_SMALL = 0x1A;
+    public const uint DN_HAS_PROBLEM = 0x00000400;
+    public const uint DEVPROP_TYPE_STRING = 0x12;
+
     public const uint IOCTL_SCSI_PASS_THROUGH = 0x04d004;
+    public const uint IOCTL_DISK_GET_DRIVE_LAYOUT_EX = 0x070050;
+    public const uint IOCTL_DISK_GET_DRIVE_GEOMETRY_EX = 0x0700A0;
+    public const uint IOCTL_STORAGE_GET_DEVICE_NUMBER = 0x2D1080;
+    public const uint IOCTL_STORAGE_PREDICT_FAILURE = 0x2D1100;
     public const uint IOCTL_STORAGE_QUERY_PROPERTY = 0x2D1400;
+    public const uint IOCTL_VOLUME_GET_VOLUME_DISK_EXTENTS = 0x560000;
 
     public const uint DFP_SEND_DRIVE_COMMAND = 0x0007c084;
     public const uint DFP_RECEIVE_DRIVE_DATA = 0x0007c088;
@@ -38,6 +50,17 @@ internal static partial class NativeMethods
     public const byte RETURN_SMART_STATUS = 0xDA;
 
     public const byte SMART_CMD = 0xB0;
+
+    public const byte PARTITION_ENTRY_UNUSED = 0x00;
+    public const byte PARTITION_EXTENDED = 0x05;
+    public const byte PARTITION_XINT13_EXTENDED = 0x0F;
+
+    public static readonly Guid PARTITION_MSFT_RESERVED_GUID = new("e3c9e316-0b5c-4db8-817d-f92df00215ae");
+
+    public static readonly Guid GUID_DEVINTERFACE_DISK = new("53f56307-b6bf-11d0-94f2-00a0c91efb8b");
+
+    public static readonly DEVPROPKEY DEVPKEY_Device_InstanceId = new(new Guid("78c34fc8-104a-4aca-9ea4-524d52996e57"), 256);
+    public static readonly DEVPROPKEY DEVPKEY_Device_FriendlyName = new(new Guid("a45c254e-df1c-4efd-8020-67d146a850e0"), 14);
 
     //------------------------------------------------------------------------
     // Enum
@@ -173,9 +196,89 @@ internal static partial class NativeMethods
         ATA_IDENTIFY_DEVICE = 0xEC
     }
 
+    public enum PARTITION_STYLE
+    {
+        PartitionStyleMbr = 0,
+        PartitionStyleGpt,
+        PartitionStyleRaw
+    }
+
     //------------------------------------------------------------------------
     // Struct
     //------------------------------------------------------------------------
+
+    [StructLayout(LayoutKind.Sequential)]
+    public readonly struct DEVPROPKEY(Guid formatId, uint propertyId)
+    {
+        public readonly Guid FormatId = formatId;
+        public readonly uint PropertyId = propertyId;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    public struct STORAGE_DEVICE_NUMBER
+    {
+        public uint DeviceType;
+        public uint DeviceNumber;
+        public uint PartitionNumber;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    public struct STORAGE_PREDICT_FAILURE
+    {
+        public uint PredictFailure;
+        public fixed byte VendorSpecific[512];
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    public struct DISK_GEOMETRY_EX
+    {
+        public long Cylinders;
+        public uint MediaType;
+        public uint TracksPerCylinder;
+        public uint SectorsPerTrack;
+        public uint BytesPerSector;
+        public long DiskSize;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    public struct DRIVE_LAYOUT_INFORMATION_EX
+    {
+        public PARTITION_STYLE PartitionStyle;
+        public uint PartitionCount;
+        public fixed long Layout[5];
+    }
+
+    [StructLayout(LayoutKind.Explicit, Size = 144)]
+    public struct PARTITION_INFORMATION_EX
+    {
+        [FieldOffset(0)]
+        public PARTITION_STYLE PartitionStyle;
+        [FieldOffset(8)]
+        public long StartingOffset;
+        [FieldOffset(16)]
+        public long PartitionLength;
+        [FieldOffset(24)]
+        public uint PartitionNumber;
+        [FieldOffset(32)]
+        public byte MbrPartitionType;
+        [FieldOffset(32)]
+        public Guid GptPartitionType;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    public struct VOLUME_DISK_EXTENTS
+    {
+        public uint NumberOfDiskExtents;
+        public uint Padding;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    public struct DISK_EXTENT
+    {
+        public uint DiskNumber;
+        public long StartingOffset;
+        public long ExtentLength;
+    }
 
     [StructLayout(LayoutKind.Sequential)]
     public struct STORAGE_PROPERTY_QUERY
@@ -305,14 +408,6 @@ internal static partial class NativeMethods
     }
 
     [StructLayout(LayoutKind.Sequential, Pack = 1)]
-    public struct SENDCMDOUTPARAMS
-    {
-        public uint BufferSize;
-        public DRIVERSTATUS DriverStatus;
-        public fixed byte Buffer[1];
-    }
-
-    [StructLayout(LayoutKind.Sequential, Pack = 1)]
     public struct STATUSCMDOUTPARAMS
     {
         public uint BufferSize;
@@ -391,6 +486,60 @@ internal static partial class NativeMethods
 
     private const string Kernel32 = "kernel32.dll";
 
+    private const string CfgMgr32 = "cfgmgr32.dll";
+
+    [LibraryImport(CfgMgr32, EntryPoint = "CM_Get_Device_Interface_List_SizeW")]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    public static partial uint CM_Get_Device_Interface_List_Size(
+        out uint length,
+        in Guid interfaceClassGuid,
+        IntPtr deviceId,
+        uint flags);
+
+    [LibraryImport(CfgMgr32, EntryPoint = "CM_Get_Device_Interface_ListW", StringMarshalling = StringMarshalling.Utf16)]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    public static partial uint CM_Get_Device_Interface_List(
+        in Guid interfaceClassGuid,
+        IntPtr deviceId,
+        Span<char> buffer,
+        uint bufferLength,
+        uint flags);
+
+    [LibraryImport(CfgMgr32, EntryPoint = "CM_Get_Device_Interface_PropertyW", StringMarshalling = StringMarshalling.Utf16)]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    public static partial uint CM_Get_Device_Interface_Property(
+        string deviceInterface,
+        in DEVPROPKEY propertyKey,
+        out uint propertyType,
+        Span<byte> propertyBuffer,
+        ref uint propertyBufferSize,
+        uint flags);
+
+    [LibraryImport(CfgMgr32, EntryPoint = "CM_Locate_DevNodeW", StringMarshalling = StringMarshalling.Utf16)]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    public static partial uint CM_Locate_DevNode(
+        out uint devInst,
+        string deviceId,
+        uint flags);
+
+    [LibraryImport(CfgMgr32, EntryPoint = "CM_Get_DevNode_PropertyW")]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    public static partial uint CM_Get_DevNode_Property(
+        uint devInst,
+        in DEVPROPKEY propertyKey,
+        out uint propertyType,
+        Span<byte> propertyBuffer,
+        ref uint propertyBufferSize,
+        uint flags);
+
+    [LibraryImport(CfgMgr32)]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    public static partial uint CM_Get_DevNode_Status(
+        out uint status,
+        out uint problemNumber,
+        uint devInst,
+        uint flags);
+
     [LibraryImport(Kernel32, EntryPoint = "CreateFileW", StringMarshalling = StringMarshalling.Utf16, SetLastError = true)]
     [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     public static partial SafeFileHandle CreateFile(
@@ -437,19 +586,6 @@ internal static partial class NativeMethods
         IntPtr inBuffer,
         int inBufferSize,
         IntPtr outBuffer,
-        int outBufferSize,
-        out uint bytesReturned,
-        IntPtr overlapped);
-
-    [LibraryImport(Kernel32, SetLastError = true)]
-    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    public static partial bool DeviceIoControl(
-        SafeHandle device,
-        uint ioControlCode,
-        ref SENDCMDINPARAMS inBuffer,
-        int inBufferSize,
-        ref SENDCMDOUTPARAMS outBuffer,
         int outBufferSize,
         out uint bytesReturned,
         IntPtr overlapped);

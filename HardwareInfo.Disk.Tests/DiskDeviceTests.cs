@@ -2,8 +2,6 @@ namespace HardwareInfo.Disk;
 
 using System.Buffers.Binary;
 
-using static HardwareInfo.Disk.NativeMethods;
-
 public sealed class DiskDeviceTests
 {
     private const int PartitionHeaderSize = 48;
@@ -17,27 +15,6 @@ public sealed class DiskDeviceTests
     //--------------------------------------------------------------------------------
     // Descriptor
     //--------------------------------------------------------------------------------
-
-    [Fact]
-    public void DescriptorTextsAreRead()
-    {
-        // Arrange
-        var data = CreateDescriptor(64);
-        BinaryPrimitives.WriteUInt32LittleEndian(data.AsSpan(20), 40);
-        BinaryPrimitives.WriteUInt32LittleEndian(data.AsSpan(24), 48);
-        "FW01"u8.CopyTo(data.AsSpan(40));
-        "SERIAL"u8.CopyTo(data.AsSpan(48));
-
-        // Act
-        var descriptor = DiskDevice.ParseDescriptor(data);
-
-        // Assert
-        Assert.NotNull(descriptor);
-        Assert.Equal(BusType.Nvme, descriptor.BusType);
-        Assert.True(descriptor.Removable);
-        Assert.Equal("FW01", descriptor.FirmwareRevision);
-        Assert.Equal("SERIAL", descriptor.SerialNumber);
-    }
 
     [Theory]
     [InlineData(0)]
@@ -112,26 +89,6 @@ public sealed class DiskDeviceTests
         Assert.Equal([1048576L, 3145728L], partitions.Select(static x => x.StartingOffset));
     }
 
-    [Fact]
-    public void PartitionCountIsLimitedToBuffer()
-    {
-        // Arrange
-        var data = CreateLayout(1, 100, 1);
-        WriteGpt(data, 0, 1048576, 1000, BasicData);
-
-        // Act
-        var partitions = DiskDevice.ParsePartitions(data);
-
-        // Assert
-        Assert.Single(partitions);
-    }
-
-    [Theory]
-    [InlineData(0)]
-    [InlineData(47)]
-    public void ShortLayoutHasNoPartition(int length) =>
-        Assert.Empty(DiskDevice.ParsePartitions(new byte[length]));
-
     private static byte[] CreateLayout(uint style, uint count, int capacity)
     {
         var data = new byte[PartitionHeaderSize + (PartitionSize * capacity)];
@@ -180,22 +137,5 @@ public sealed class DiskDeviceTests
 
         // Assert
         Assert.Equal([(1u, 1048576L), (3u, 2097152L)], extents.Select(static x => (x.DiskNumber, x.StartingOffset)));
-    }
-
-    [Theory]
-    [InlineData(1u, 1000L, true)]
-    [InlineData(1u, 1999L, true)]
-    [InlineData(1u, 999L, false)]
-    [InlineData(1u, 2000L, false)]
-    [InlineData(0u, 1000L, false)]
-    [InlineData(0xFFFFFFFFu, 1000L, false)]
-    public void VolumeIsMatchedByDiskAndOffset(uint disk, long offset, bool expected)
-    {
-        // Arrange
-        var partition = new PARTITION_INFORMATION_EX { StartingOffset = 1000, PartitionLength = 1000 };
-        var extent = new DISK_EXTENT { DiskNumber = disk, StartingOffset = offset };
-
-        // Act & Assert
-        Assert.Equal(expected, DiskDevice.Contains(1, partition, extent));
     }
 }

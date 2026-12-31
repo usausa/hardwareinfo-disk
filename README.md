@@ -14,7 +14,7 @@
 
 ## Example
 
-![example](https://raw.githubusercontent.com/usausa/hardwareinfo-disk/main/Document/example.png)
+![example](https://github.com/usausa/hardwareinfo-disk/blob/main/Document/example.png)
 
 ## Usage
 

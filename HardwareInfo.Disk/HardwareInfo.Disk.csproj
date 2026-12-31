@@ -11,12 +11,7 @@
     <Title>HardwareInfo.Disk</Title>
     <Description>HardwareInfo.Disk.</Description>
     <PackageTags>hardware disk smart</PackageTags>
-    <PackageReadmeFile>README.md</PackageReadmeFile>
   </PropertyGroup>
-
-  <ItemGroup>
-    <None Include="..\README.md" Pack="true" PackagePath="\" />
-  </ItemGroup>
 
   <ItemGroup>
     <InternalsVisibleTo Include="HardwareInfo.Disk.Tests" />
